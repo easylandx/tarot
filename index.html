@@ -319,6 +319,42 @@
       animation:none !important;
     }
   }
+
+  /* PWA installation control */
+  .pwa-install-btn{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    gap:10px;
+    margin-top:8px;
+    background:#06120a;
+    border:2px solid var(--lgreen);
+    color:var(--lgreen);
+    font-family:'VT323', monospace;
+    font-size:clamp(16px,3vw,20px);
+    padding:11px 26px;
+    letter-spacing:2px;
+    cursor:pointer;
+    transition:background .15s,color .15s,box-shadow .15s;
+  }
+  .pwa-install-btn:hover,
+  .pwa-install-btn:focus-visible{
+    background:var(--lgreen);
+    color:var(--black);
+    box-shadow:0 0 16px rgba(85,255,85,.35);
+    outline:none;
+  }
+  .pwa-install-btn[hidden]{display:none !important;}
+  .pwa-install-status{
+    color:var(--lgray);
+    font-size:14px;
+    line-height:1.35;
+    letter-spacing:1px;
+    text-align:center;
+    max-width:320px;
+    min-height:1.2em;
+  }
+
 </style>
 
 <link rel="manifest" href="./manifest.webmanifest">
@@ -378,6 +414,11 @@
     <button class="auto-btn" id="autoBtn">[ AUTOMÁTICO: OFF ]</button>
   </div>
   <div class="auto-status" id="autoStatus"></div>
+  <button class="pwa-install-btn" id="pwaInstallBtn" type="button" aria-label="Instalar TAROT.EXE">
+    [ ↓ INSTALAR TAROT.EXE ]
+  </button>
+  <div class="pwa-install-status" id="pwaInstallStatus" role="status" aria-live="polite"></div>
+
   <a class="ep-btn" href="https://easylandx.github.io" target="_blank" rel="noopener noreferrer">EasyLandX</a>
     <a class="ep-btn" href="https://easylandx.github.io/taro/eng.html" target="_blank" rel="noopener noreferrer">ENG</a>
   <a class="ep-btn" href="https://easylandx.github.io/taro/78.html" target="_blank" rel="noopener noreferrer">78</a>
@@ -1060,6 +1101,73 @@ if ("serviceWorker" in navigator) {
       .catch(error => console.warn("PWA service worker registration failed:", error));
   });
 }
+</script>
+
+
+<script>
+/* ---------- Instalación PWA: Android / Chrome / Edge / iOS ---------- */
+(function(){
+  "use strict";
+  var installButton = document.getElementById("pwaInstallBtn");
+  var installStatus = document.getElementById("pwaInstallStatus");
+  if (!installButton || !installStatus) return;
+
+  var deferredInstallPrompt = null;
+  var isStandalone = window.matchMedia("(display-mode: standalone)").matches ||
+                     window.navigator.standalone === true;
+
+  function setStatus(message) {
+    installStatus.textContent = message;
+  }
+
+  if (isStandalone) {
+    installButton.textContent = "[ TAROT.EXE YA ESTÁ INSTALADO ]";
+    installButton.disabled = true;
+    installButton.style.opacity = "0.65";
+    setStatus("APLICACIÓN ABIERTA EN MODO INSTALADO.");
+    return;
+  }
+
+  window.addEventListener("beforeinstallprompt", function(event) {
+    event.preventDefault();
+    deferredInstallPrompt = event;
+    installButton.hidden = false;
+    installButton.disabled = false;
+    installButton.textContent = "[ ↓ INSTALAR TAROT.EXE ]";
+    setStatus("LISTO PARA INSTALAR EN ESTE DISPOSITIVO.");
+  });
+
+  window.addEventListener("appinstalled", function() {
+    deferredInstallPrompt = null;
+    installButton.textContent = "[ TAROT.EXE INSTALADO ]";
+    installButton.disabled = true;
+    setStatus("¡INSTALACIÓN COMPLETADA!");
+  });
+
+  installButton.addEventListener("click", async function() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      var choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === "accepted") {
+        setStatus("INSTALACIÓN ACEPTADA. ¡DISFRUTA TAROT.EXE!");
+      } else {
+        setStatus("INSTALACIÓN CANCELADA. PUEDES INTENTARLO DE NUEVO.");
+      }
+      deferredInstallPrompt = null;
+      return;
+    }
+
+    var isIOS = /iphone|ipad|ipod/i.test(window.navigator.userAgent);
+    if (isIOS) {
+      setStatus("EN SAFARI: PULSA COMPARTIR ↑ Y DESPUÉS «AÑADIR A PANTALLA DE INICIO».");
+    } else {
+      setStatus("ABRE EL MENÚ DEL NAVEGADOR (⋮) Y ELIGE «INSTALAR TAROT.EXE» O «INSTALAR APLICACIÓN».");
+    }
+  });
+
+  // Keep the control visible even before the browser exposes its install prompt.
+  installButton.hidden = false;
+})();
 </script>
 
 </body>
