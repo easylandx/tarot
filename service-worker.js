@@ -1,4 +1,4 @@
-const CACHE_NAME = "tarot-exe-pwa-v1";
+const CACHE_NAME = "tarot-exe-pwa-v2";
 const APP_BASE = "/taro/";
 const APP_FILES = [
   APP_BASE,
@@ -19,11 +19,20 @@ const APP_FILES = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(APP_FILES))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Cache each resource independently: a missing optional page must not
+    // prevent the PWA service worker from installing.
+    await Promise.all(APP_FILES.map(async path => {
+      try {
+        const response = await fetch(path, { cache: "no-cache" });
+        if (response.ok) await cache.put(path, response);
+      } catch (error) {
+        // Network may be unavailable or an optional file may not exist yet.
+      }
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
