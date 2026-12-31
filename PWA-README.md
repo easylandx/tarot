@@ -23,3 +23,12 @@ The site must be served over HTTPS for service-worker installation.
 
 
 Final icon treatment: the complete TAROT.EXE Sun card is centered on black; the outer neon tile border and decorations are excluded.
+
+
+## Install button fix
+The home page now includes a visible `INSTALL TAROT.EXE` control. On browsers
+that expose the native PWA install prompt, it opens that prompt. On iPhone/iPad,
+it displays the Safari Share → Add to Home Screen instructions. If the browser
+does not yet consider the site installable, it explains where to find the
+browser's Install App menu. The service worker also caches files independently
+so a missing optional page cannot block worker installation.
